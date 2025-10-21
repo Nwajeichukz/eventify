@@ -63,7 +63,7 @@ public class EventServiceImpl implements EventService {
                 BookingStatus.CONFIRMED);
 
         if (existingBooking.isPresent()) {
-            return new AppResponse<>(0, "Booking already exists: " + existingBooking.get().getId());
+            return new AppResponse<>(0, "User already booked this event: " + existingBooking.get().getId());
         }
 
         // Check for existing waiting list entry
@@ -111,15 +111,8 @@ public class EventServiceImpl implements EventService {
 
 
     @Transactional
+    @Retryable(value = OptimisticLockingFailureException.class, maxAttempts = 3)
     public AppResponse<String> cancel(BookingRequest bookingRequest) {
-        // Add null validation
-        if (bookingRequest == null) {
-            throw new ApiException("Booking request cannot be null");
-        }
-        if (bookingRequest.getEventId() == null || bookingRequest.getUserId() == null) {
-            throw new ApiException("Event ID and User ID cannot be null");
-        }
-
         try {
             Booking booking = bookingRepository.findByEventIdAndUserIdAndStatus(
                             bookingRequest.getEventId(), bookingRequest.getUserId(), BookingStatus.CONFIRMED)
